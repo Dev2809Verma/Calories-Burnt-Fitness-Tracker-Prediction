@@ -1,0 +1,40 @@
+name: CSL236 ML Pipeline CI
+
+# Trigger the workflow automatically on every git push to the main branch
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. Check out the repository code context
+    - name: Checkout Code Repository
+      uses: actions/checkout@v4
+
+    # 2. Stage 1: Setup strict environment isolation using Python 3.11
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+        cache: 'pip'
+
+    # 3. Install core dependencies
+    - name: Install Environment Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    # 4. Stage 2 & 3: Run the training script to generate serialized artifacts
+    - name: Run ML Training Pipeline
+      run: |
+        python train.py --model_type rf --n_estimators 100 --max_depth 6
+
+    # 5. Stage 5: Execute Automated Test Suite via Pytest
+    - name: Run Automated Test Suite
+      run: |
+        pytest -v --tb=short
