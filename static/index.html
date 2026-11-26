@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Calorie Burn Engine</title>
+    <style>
+        body { font-family: sans-serif; max-width: 450px; margin: 50px auto; background: #f4f6f9; }
+        .card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        .box { margin-top: 20px; padding: 15px; display: none; border-radius: 4px; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>🔥 Calorie Burn Estimator</h2>
+        <form id="burnForm">
+            <div class="group"><label>Gender</label><select id="Gender"><option value="1">Male</option><option value="0">Female</option></select></div>
+            <div class="group"><label>Height (cm)</label><input type="number" id="Height" value="170" required></div>
+            <div class="group"><label>Weight (kg)</label><input type="number" id="Weight" value="70" required></div>
+            <div class="group"><label>Workout Duration (mins)</label><input type="number" id="Duration" value="30" required></div>
+            <div class="group"><label>Heart Rate (BPM)</label><input type="number" id="Heart_Rate" value="120" required></div>
+            <div class="group"><label>Age Bracket</label><select id="Age_Group"><option value="1">Under 25</option><option value="2">25-45</option><option value="3">45-65</option><option value="4">Above 65</option></select></div>
+            <button type="submit">Calculate Burn</button>
+        </form>
+        <div id="res" class="box success"></div>
+    </div>
+    <script>
+        document.getElementById('burnForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                Gender: parseInt(document.getElementById('Gender').value),
+                Height: parseFloat(document.getElementById('Height').value),
+                Weight: parseFloat(document.getElementById('Weight').value),
+                Duration: parseFloat(document.getElementById('Duration').value),
+                Heart_Rate: parseFloat(document.getElementById('Heart_Rate').value),
+                Age_Group: parseInt(document.getElementById('Age_Group').value)
+            };
+            const response = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            document.getElementById('res').style.display = 'block';
+            document.getElementById('res').innerHTML = `<strong>Predicted Burn:</strong> ${data.predicted_calories} kcal<br><br><strong>Tips:</strong> <ul>${data.feedback_tips.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+        });
+    </script>
+</body>
+</html>
