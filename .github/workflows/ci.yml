@@ -37,4 +37,4 @@ jobs:
     # 5. Stage 5: Execute Automated Test Suite via Pytest
     - name: Run Automated Test Suite
       run: |
-        pytest -v --tb=short
+        python -m pytest -v --tb=short
