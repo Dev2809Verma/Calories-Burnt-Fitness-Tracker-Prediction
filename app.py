@@ -12,12 +12,12 @@ app = FastAPI(title="Calorie Burnt Predictor")
 MODEL_PATH = "model/model.joblib"
 if os.path.exists(MODEL_PATH):
     pipeline_bundle = joblib.load(MODEL_PATH)
-    scaler = pipeline_bundle["scaler"]
-    model = pipeline_bundle["model"]
+    scaler = pipeline_bundle["scaler"]  #Unpacking
+    model = pipeline_bundle["model"]#Model Got Ready
 else:
     scaler, model = None, None
 
-class CalorieRequest(BaseModel):
+class CalorieRequest(BaseModel):  #For Validation Of Input Data
     Gender: int = Field(..., ge=0, le=1)
     Height: float = Field(..., ge=120.0, le=220.0)
     Weight: float = Field(..., ge=30.0, le=200.0)
@@ -25,7 +25,7 @@ class CalorieRequest(BaseModel):
     Heart_Rate: float = Field(..., ge=40.0, le=220.0)
     Age_Group: int = Field(..., ge=1, le=4)
 
-@app.get("/health")
+@app.get("/health") #To check : Server is up or not
 def health():
     return {"status": "healthy", "model_loaded": model is not None}
 

@@ -1,51 +1,829 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Calorie Burn Engine</title>
     <style>
-        body { font-family: sans-serif; max-width: 450px; margin: 50px auto; background: #f4f6f9; }
-        .card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-        .group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: bold; }
-        input, select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
-        button { width: 100%; padding: 10px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
-        .box { margin-top: 20px; padding: 15px; display: none; border-radius: 4px; }
-        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        :root {
+            --bg-primary: #0b0f19;
+            --bg-secondary: #111827;
+            --card-bg: rgba(17, 24, 39, 0.78);
+            --card-border: rgba(255, 255, 255, 0.09);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #f97316;
+            --accent-glow: rgba(249, 115, 22, 0.35);
+            --accent-2: #ef4444;
+            --emerald: #10b981;
+            --emerald-bg: rgba(16, 185, 129, 0.12);
+            --blue: #38bdf8;
+            --danger: #f43f5e;
+            --danger-bg: rgba(244, 63, 94, 0.12);
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            background-color: var(--bg-primary);
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(249, 115, 22, 0.14), transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.12), transparent 45%),
+                radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.08), transparent 50%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 28px 18px 48px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1060px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-badge {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            display: grid;
+            place-items: center;
+            box-shadow: 0 8px 24px var(--accent-glow);
+            flex-shrink: 0;
+        }
+
+        .brand h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .brand p {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--card-border);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+        }
+
+        .status-dot.online {
+            background: var(--emerald);
+            box-shadow: 0 0 10px var(--emerald);
+        }
+
+        .status-dot.offline {
+            background: var(--danger);
+        }
+
+        /* Main Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        @media (max-width: 860px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            padding: 26px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        }
+
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--text-primary);
+        }
+
+        .card-title span.tag {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* Form Controls */
+        .form-section {
+            margin-bottom: 20px;
+        }
+
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .value-badge {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.06);
+            padding: 2px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--card-border);
+        }
+
+        /* Segmented Buttons */
+        .segmented {
+            display: grid;
+            gap: 8px;
+        }
+
+        .segmented.cols-2 {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .segmented.cols-4 {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        @media (max-width: 480px) {
+            .segmented.cols-4 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .seg-btn {
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--card-border);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            text-align: center;
+        }
+
+        .seg-btn:hover {
+            background: rgba(255, 255, 255, 0.07);
+            color: var(--text-primary);
+        }
+
+        .seg-btn.active {
+            background: rgba(249, 115, 22, 0.16);
+            border-color: var(--accent);
+            color: #fed7aa;
+            box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.25);
+        }
+
+        /* Slider + Number Input Combo */
+        .slider-combo {
+            display: grid;
+            grid-template-columns: 1fr 88px;
+            gap: 12px;
+            align-items: center;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 999px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            box-shadow: 0 2px 10px var(--accent-glow);
+            border: 2px solid #fff;
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            border: 2px solid #fff;
+            cursor: pointer;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--card-border);
+            background: rgba(15, 23, 42, 0.9);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="number"]:focus {
+            border-color: var(--accent);
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 540px) {
+            .two-col {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Live Mini Metrics */
+        .mini-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin: 18px 0 22px;
+        }
+
+        .mini-stat {
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+        }
+
+        .mini-stat .k {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+
+        .mini-stat .v {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Submit Button */
+        .submit-btn {
+            width: 100%;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 10px 28px var(--accent-glow);
+            transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 34px var(--accent-glow);
+        }
+
+        .submit-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        /* Result Panel */
+        .result-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .hero-result {
+            text-align: center;
+            padding: 28px 20px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, rgba(249, 115, 22, 0.12), rgba(17, 24, 39, 0.2));
+            border: 1px solid rgba(249, 115, 22, 0.25);
+        }
+
+        .hero-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #fdba74;
+            margin-bottom: 8px;
+        }
+
+        .hero-number {
+            font-size: 3.25rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.05;
+            background: linear-gradient(135deg, #ffffff, #fed7aa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-unit {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .rate-pill {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.07);
+            font-size: 0.8rem;
+            color: var(--text-primary);
+        }
+
+        .placeholder-state {
+            text-align: center;
+            padding: 34px 16px;
+            color: var(--text-muted);
+            font-size: 0.92rem;
+        }
+
+        .tips-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .tips-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: var(--emerald-bg);
+            border: 1px solid rgba(16, 185, 129, 0.22);
+            color: #d1fae5;
+            font-size: 0.88rem;
+        }
+
+        .error-box {
+            display: none;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: var(--danger-bg);
+            border: 1px solid rgba(244, 63, 94, 0.35);
+            color: #fecdd3;
+            font-size: 0.875rem;
+            margin-top: 14px;
+        }
+
+        /* History */
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 210px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            font-size: 0.83rem;
+        }
+
+        .history-meta {
+            color: var(--text-secondary);
+        }
+
+        .history-kcal {
+            font-weight: 700;
+            color: #fdba74;
+        }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
     </style>
 </head>
 <body>
-    <div class="card">
-        <h2>🔥 Calorie Burn Estimator</h2>
-        <form id="burnForm">
-            <div class="group"><label>Gender</label><select id="Gender"><option value="1">Male</option><option value="0">Female</option></select></div>
-            <div class="group"><label>Height (cm)</label><input type="number" id="Height" value="170" required></div>
-            <div class="group"><label>Weight (kg)</label><input type="number" id="Weight" value="70" required></div>
-            <div class="group"><label>Workout Duration (mins)</label><input type="number" id="Duration" value="30" required></div>
-            <div class="group"><label>Heart Rate (BPM)</label><input type="number" id="Heart_Rate" value="120" required></div>
-            <div class="group"><label>Age Bracket</label><select id="Age_Group"><option value="1">Under 25</option><option value="2">25-45</option><option value="3">45-65</option><option value="4">Above 65</option></select></div>
-            <button type="submit">Calculate Burn</button>
-        </form>
-        <div id="res" class="box success"></div>
+    <div class="container">
+        <header class="header">
+            <div class="brand">
+                <div class="logo-badge" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2c.5 3.5-2 5.5-2 8.5a4 4 0 0 0 8 0c0-2-1-3.5-2-5 2.5 1 4.5 3.8 4.5 7A8.5 8.5 0 1 1 5.8 7.5C7 5.8 9.5 4.5 12 2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>Calorie Burn Engine</h1>
+                    <p>ML-powered workout expenditure &amp; heart-rate zone estimator</p>
+                </div>
+            </div>
+            <div class="status-pill" id="healthPill">
+                <span class="status-dot" id="healthDot"></span>
+                <span id="healthText">Checking model...</span>
+            </div>
+        </header>
+
+        <main class="grid">
+            <!-- Left: Input Form -->
+            <section class="card">
+                <div class="card-title">
+                    <span>Workout &amp; Biometrics</span>
+                    <span class="tag">Random Forest</span>
+                </div>
+
+                <form id="burnForm">
+                    <input type="hidden" id="Gender" value="1">
+                    <input type="hidden" id="Age_Group" value="2">
+
+                    <div class="form-section">
+                        <div class="label-row"><label>Gender</label></div>
+                        <div class="segmented cols-2" data-target="Gender">
+                            <button type="button" class="seg-btn active" data-value="1">Male</button>
+                            <button type="button" class="seg-btn" data-value="0">Female</button>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <div class="label-row"><label>Age Bracket</label></div>
+                        <div class="segmented cols-4" data-target="Age_Group">
+                            <button type="button" class="seg-btn" data-value="1">&lt; 25</button>
+                            <button type="button" class="seg-btn active" data-value="2">25–45</button>
+                            <button type="button" class="seg-btn" data-value="3">45–65</button>
+                            <button type="button" class="seg-btn" data-value="4">65+</button>
+                        </div>
+                    </div>
+
+                    <div class="two-col">
+                        <div class="form-section">
+                            <div class="label-row">
+                                <label for="Height">Height (cm)</label>
+                            </div>
+                            <div class="slider-combo">
+                                <input type="range" id="HeightRange" min="120" max="220" step="1" value="170">
+                                <input type="number" id="Height" min="120" max="220" step="0.5" value="170" required>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <div class="label-row">
+                                <label for="Weight">Weight (kg)</label>
+                            </div>
+                            <div class="slider-combo">
+                                <input type="range" id="WeightRange" min="30" max="200" step="1" value="70">
+                                <input type="number" id="Weight" min="30" max="200" step="0.5" value="70" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <div class="label-row">
+                            <label for="Duration">Workout Duration (mins)</label>
+                        </div>
+                        <div class="slider-combo">
+                            <input type="range" id="DurationRange" min="1" max="150" step="1" value="30">
+                            <input type="number" id="Duration" min="1" max="150" step="1" value="30" required>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <div class="label-row">
+                            <label for="Heart_Rate">Heart Rate (BPM)</label>
+                            <span class="value-badge" id="hrZoneBadge">Aerobic Zone</span>
+                        </div>
+                        <div class="slider-combo">
+                            <input type="range" id="HeartRateRange" min="40" max="220" step="1" value="120">
+                            <input type="number" id="Heart_Rate" min="40" max="220" step="1" value="120" required>
+                        </div>
+                    </div>
+
+                    <div class="mini-stats">
+                        <div class="mini-stat">
+                            <div class="k">Estimated BMI</div>
+                            <div class="v" id="bmiPreview">24.2 (Normal)</div>
+                        </div>
+                        <div class="mini-stat">
+                            <div class="k">Intensity Level</div>
+                            <div class="v" id="intensityPreview">Moderate</div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="submit-btn" id="submitBtn">
+                        <span class="spinner" id="btnSpinner"></span>
+                        <span id="btnText">Calculate Burn</span>
+                    </button>
+
+                    <div class="error-box" id="errorBox"></div>
+                </form>
+            </section>
+
+            <!-- Right: Prediction & History -->
+            <section class="result-stack">
+                <div class="card">
+                    <div class="card-title">
+                        <span>Prediction Output</span>
+                        <span class="tag">Live Inference</span>
+                    </div>
+
+                    <div id="placeholderState" class="placeholder-state">
+                        Adjust your workout metrics on the left and click <strong>Calculate Burn</strong> to estimate calorie expenditure.
+                    </div>
+
+                    <div id="res" style="display: none;">
+                        <div class="hero-result">
+                            <div class="hero-label">Estimated Expenditure</div>
+                            <div class="hero-number" id="calorieValue">0</div>
+                            <div class="hero-unit">kilocalories (kcal)</div>
+                            <div class="rate-pill" id="burnRatePill">0.0 kcal / min</div>
+                        </div>
+
+                        <ul class="tips-list" id="tipsList"></ul>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <span>Session History</span>
+                        <span class="tag" id="historyCount">0 runs</span>
+                    </div>
+                    <div class="history-list" id="historyList">
+                        <div class="placeholder-state" style="padding: 14px;">No predictions yet in this session.</div>
+                    </div>
+                </div>
+            </section>
+        </main>
     </div>
+
     <script>
+        const historyItems = [];
+
+        // Check /health on load
+        async function checkHealth() {
+            const dot = document.getElementById('healthDot');
+            const text = document.getElementById('healthText');
+            try {
+                const res = await fetch('/health');
+                const data = await res.json();
+                if (res.ok && data.model_loaded) {
+                    dot.className = 'status-dot online';
+                    text.textContent = 'Model Ready';
+                } else {
+                    dot.className = 'status-dot offline';
+                    text.textContent = 'Model Missing';
+                }
+            } catch {
+                dot.className = 'status-dot offline';
+                text.textContent = 'API Unreachable';
+            }
+        }
+        checkHealth();
+
+        // Segmented button groups
+        document.querySelectorAll('.segmented').forEach(group => {
+            const targetInput = document.getElementById(group.dataset.target);
+            group.querySelectorAll('.seg-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    group.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    targetInput.value = btn.dataset.value;
+                });
+            });
+        });
+
+        // Sync sliders and number inputs
+        function syncPair(rangeId, numId) {
+            const range = document.getElementById(rangeId);
+            const num = document.getElementById(numId);
+            range.addEventListener('input', () => {
+                num.value = range.value;
+                updateLivePreviews();
+            });
+            num.addEventListener('input', () => {
+                if (num.value !== '') range.value = num.value;
+                updateLivePreviews();
+            });
+        }
+
+        syncPair('HeightRange', 'Height');
+        syncPair('WeightRange', 'Weight');
+        syncPair('DurationRange', 'Duration');
+        syncPair('HeartRateRange', 'Heart_Rate');
+
+        function updateLivePreviews() {
+            const h = parseFloat(document.getElementById('Height').value) / 100;
+            const w = parseFloat(document.getElementById('Weight').value);
+            const hr = parseFloat(document.getElementById('Heart_Rate').value);
+
+            if (h > 0 && w > 0) {
+                const bmi = w / (h * h);
+                let cat = 'Normal';
+                if (bmi < 18.5) cat = 'Underweight';
+                else if (bmi >= 25 && bmi < 30) cat = 'Overweight';
+                else if (bmi >= 30) cat = 'Obese';
+                document.getElementById('bmiPreview').textContent = `${bmi.toFixed(1)} (${cat})`;
+            }
+
+            const zoneBadge = document.getElementById('hrZoneBadge');
+            const intensity = document.getElementById('intensityPreview');
+            if (hr < 100) {
+                zoneBadge.textContent = 'Warm-Up Zone';
+                intensity.textContent = 'Light';
+            } else if (hr <= 140) {
+                zoneBadge.textContent = 'Fat-Burning Zone';
+                intensity.textContent = 'Moderate';
+            } else if (hr <= 175) {
+                zoneBadge.textContent = 'High-Cardio Zone';
+                intensity.textContent = 'Vigorous';
+            } else {
+                zoneBadge.textContent = 'Peak Zone';
+                intensity.textContent = 'Maximum';
+            }
+        }
+        updateLivePreviews();
+
+        // Animate number count-up
+        function animateValue(el, target) {
+            const duration = 450;
+            const start = performance.now();
+            function frame(now) {
+                const progress = Math.min((now - start) / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                el.textContent = (target * eased).toFixed(1);
+                if (progress < 1) requestAnimationFrame(frame);
+                else el.textContent = target.toFixed(2);
+            }
+            requestAnimationFrame(frame);
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            document.getElementById('historyCount').textContent = `${historyItems.length} run${historyItems.length === 1 ? '' : 's'}`;
+            if (!historyItems.length) return;
+            list.innerHTML = historyItems.map(item => `
+                <div class="history-item">
+                    <span class="history-meta">${item.duration} min · ${item.hr} BPM · ${item.gender}</span>
+                    <span class="history-kcal">${item.calories.toFixed(1)} kcal</span>
+                </div>
+            `).join('');
+        }
+
+        // Form submission
         document.getElementById('burnForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const errorBox = document.getElementById('errorBox');
+            const btn = document.getElementById('submitBtn');
+            const spinner = document.getElementById('btnSpinner');
+            const btnText = document.getElementById('btnText');
+
+            errorBox.style.display = 'none';
+            btn.disabled = true;
+            spinner.style.display = 'inline-block';
+            btnText.textContent = 'Predicting...';
+
             const payload = {
-                Gender: parseInt(document.getElementById('Gender').value),
+                Gender: parseInt(document.getElementById('Gender').value, 10),
                 Height: parseFloat(document.getElementById('Height').value),
                 Weight: parseFloat(document.getElementById('Weight').value),
                 Duration: parseFloat(document.getElementById('Duration').value),
                 Heart_Rate: parseFloat(document.getElementById('Heart_Rate').value),
-                Age_Group: parseInt(document.getElementById('Age_Group').value)
+                Age_Group: parseInt(document.getElementById('Age_Group').value, 10)
             };
-            const response = await fetch('/predict', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            const data = await response.json();
-            document.getElementById('res').style.display = 'block';
-            document.getElementById('res').innerHTML = `<strong>Predicted Burn:</strong> ${data.predicted_calories} kcal<br><br><strong>Tips:</strong> <ul>${data.feedback_tips.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    const detail = Array.isArray(data.detail)
+                        ? data.detail.map(d => `${d.loc.slice(-1)[0]}: ${d.msg}`).join('; ')
+                        : (data.detail || 'Prediction failed.');
+                    throw new Error(detail);
+                }
+
+                document.getElementById('placeholderState').style.display = 'none';
+                document.getElementById('res').style.display = 'block';
+
+                animateValue(document.getElementById('calorieValue'), data.predicted_calories);
+                const perMin = data.predicted_calories / payload.Duration;
+                document.getElementById('burnRatePill').textContent = `${perMin.toFixed(1)} kcal / min`;
+
+                document.getElementById('tipsList').innerHTML = data.feedback_tips
+                    .map(tip => `<li><span>✓</span><span>${tip}</span></li>`)
+                    .join('');
+
+                historyItems.unshift({
+                    duration: payload.Duration,
+                    hr: payload.Heart_Rate,
+                    gender: payload.Gender === 1 ? 'Male' : 'Female',
+                    calories: data.predicted_calories
+                });
+                if (historyItems.length > 8) historyItems.pop();
+                renderHistory();
+            } catch (err) {
+                errorBox.textContent = err.message;
+                errorBox.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                spinner.style.display = 'none';
+                btnText.textContent = 'Calculate Burn';
+            }
         });
     </script>
 </body>
